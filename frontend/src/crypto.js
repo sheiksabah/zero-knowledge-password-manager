@@ -48,6 +48,15 @@ export async function deriveKeys(password, salt) {
 
 }
 
+export async function encryotVault(key, vaultObject) {
+    // Encrypting vaultObjects
+}
+
+export async function decryptValut(key, {IV, ciphertext}) {
+    // decrypting vaultObjects
+}
+
+
 export function genSalt() {
     const salt = new Uint8Array(16);
     crypto.getRandomValues(salt);
