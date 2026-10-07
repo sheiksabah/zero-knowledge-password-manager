@@ -48,13 +48,30 @@ export async function deriveKeys(password, salt) {
 
 }
 
-export async function encryotVault(key, vaultObject) {
-    // Encrypting vaultObjects
+export async function encryptVault(key, vaultObject) {
+    const vault_text = JSON.stringify(vaultObject);
+    const bytes = encoder.encode(vault_text);
+    const iv = genIV();
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, bytes);
+
+    const base64_iv = toBase64(iv);
+    const base64_ciphertext = toBase64(new Uint8Array(ciphertext));
+
+    return {iv: base64_iv, ciphertext: base64_ciphertext};
+
 }
 
-export async function decryptValut(key, {IV, ciphertext}) {
-    // decrypting vaultObjects
+export async function decryptVault(key, {iv, ciphertext}) {
+    const iv_bytes = fromBase64(iv);
+    const ciphertext_bytes = fromBase64(ciphertext);
+    
+    const decrypt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv_bytes }, key, ciphertext_bytes);
+
+    const plaintext = decoder.decode(decrypt);
+
+    return JSON.parse(plaintext);
 }
+
 
 
 export function genSalt() {
