@@ -2,32 +2,9 @@
 import { useState } from "react";
 import "./App.css";
 
-const initialEntries = [
-  {
-    id: 1,
-    website: "GitHub",
-    username: "student@example.com",
-    password: "demo-github-password",
-    url: "https://github.com",
-  },
-  {
-    id: 2,
-    website: "Google",
-    username: "student@example.com",
-    password: "demo-google-password",
-    url: "https://google.com",
-  },
-  {
-    id: 3,
-    website: "Amazon",
-    username: "shopper@example.com",
-    password: "demo-amazon-password",
-    url: "https://amazon.com",
-  },
-];
 
 export default function Vault() {
-  const [entries, setEntries] = useState(initialEntries);
+  const [entries, setEntries] = useState([]);
   const [search, setSearch] = useState("");
   const [visiblePasswords, setVisiblePasswords] = useState([]);
   const [editingId, setEditingId] = useState(null);
@@ -240,8 +217,11 @@ export default function Vault() {
       <section className="vault-list">
         {filteredEntries.length === 0 ? (
           <div className="vault-empty">
-            <h2>No entries found</h2>
-            <p>Try another search or add a password.</p>
+            <h2>No passwords saved yet</h2>
+
+            <p>
+              Click "Add Password" to save your first credential.
+            </p>
           </div>
         ) : (
           filteredEntries.map((entry) => (
