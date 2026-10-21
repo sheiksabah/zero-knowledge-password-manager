@@ -1,61 +1,139 @@
 '''
 Stores Users and Vault entries here until DynamoDB is implemented
 '''
+import hashlib
+import os
 import secrets
 import time
-_users = {}
-_vaults = {}
-_session = {}
+
+import boto3
+from botocore.exceptions import ClientError
+
+# DYNAMODB CONFIGURATION
+
+AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+TABLE_NAME = os.getenv("DYNAMODB_TABLE", "SecureCloudVault")
+
+dynamodb = boto3.resource(
+    "dynamodb",
+    region_name=AWS_REGION
+)
+
+table = dynamodb.Table(TABLE_NAME)
+
+# USER STORAGE
+
+def create_user(email, salt, auth_hash):
+    try:
+        table.put_item(
+            Item={
+                "email": email,
+                "salt": salt,
+                "auth_hash": auth_hash
+            },
+            ConditionExpression="attribute_not_exists(email)"
+        )
+        return True
+
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+
+
+def get_user(email):
+    response = table.get_item(
+        Key={"email": email}
+    )
+
+    return response.get("Item")
+
+# ENCRYPTED VAULT STORAGE
+
+def save_vault(email, iv, ciphertext):
+    table.update_item(
+        Key={"email": email},
+        UpdateExpression="SET iv = :iv, ciphertext = :ciphertext",
+        ExpressionAttributeValues={
+            ":iv": iv,
+            ":ciphertext": ciphertext
+        },
+        ConditionExpression="attribute_exists(email)"
+    )
+
+
+def get_vault(email):
+    response = table.get_item(
+        Key={"email": email}
+    )
+
+    item = response.get("Item")
+
+    if not item or "iv" not in item or "ciphertext" not in item:
+        return None
+
+    return {
+        "iv": item["iv"],
+        "ciphertext": item["ciphertext"]
+    }
+
+
+# SESSION STORAGE
 
 SESSION_TIMEOUT = 3600
 
-# adds a user into the users dictonary
-def create_user(email, salt, auth_hash) :
-    if email not in _users:
-        _users[email] = {"salt": salt, "auth_hash": auth_hash}
-        return True
-    else:
-        return False 
-    
-# finds the user from the dictionary
-def get_user(email) :
-    return _users.get(email)
 
-# saves the vault contents 
-def save_vault(email, iv, ciphertext) :
-    _vaults[email] = {"iv": iv, "ciphertext": ciphertext}
+def _session_key(token):
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return f"SESSION#{token_hash}"
 
-# returns the vault for a specific user
-def get_vault(email) :
-    return _vaults.get(email)
 
-# creates a user session and returns a session_token
-def create_session(email) :
-    session_token = secrets.token_urlsafe(32)
-    session_started = time.monotonic()
-    _session[session_token] = {"email" : email, "time_created" : session_started}
+def create_session(email):
+    token = secrets.token_urlsafe(32)
+    expires_at = int(time.time()) + SESSION_TIMEOUT
 
-    return session_token
+    table.put_item(
+        Item={
+            "email": _session_key(token),
+            "user_email": email,
+            "expires_at": expires_at
+        },
+        ConditionExpression="attribute_not_exists(email)"
+    )
 
-# returns the email for a valid session or none for an invalid session)
-def get_session(token) :
-    session = _session.get(token)
+    return token
 
-    if session is None :
+
+def get_session(token):
+    if not token:
         return None
 
-    elapsed_time = time.monotonic() - session["time_created"]
+    response = table.get_item(
+        Key={"email": _session_key(token)},
+        ConsistentRead=True
+    )
 
-    if elapsed_time >= SESSION_TIMEOUT :
-        delete_session(token)
+    session = response.get("Item")
+
+    if session is None:
         return None
 
-    return session["email"]
+    if int(time.time()) >= int(session["expires_at"]):
+        table.delete_item(
+            Key={"email": _session_key(token)}
+        )
+        return None
 
-# deletes a session from memory 
-def delete_session(token) :
-    session =  _session.pop(token, None)
-    if session is not None :
-        return True
-    else :
+    return session["user_email"]
+
+
+def delete_session(token):
+    if not token:
         return False
+
+    response = table.delete_item(
+        Key={"email": _session_key(token)},
+        ReturnValues="ALL_OLD"
+    )
+
+    return "Attributes" in response
