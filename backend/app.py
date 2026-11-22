@@ -6,7 +6,7 @@ auth values. It will never see a master password, an encryption key, or any plai
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from storage import *
+from storage import create_user, get_user, create_session, get_session, save_vault, get_vault
 import json
 from validate_email import validate_email
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -155,7 +155,7 @@ def get_vault_route() :
     
     vault = get_vault(email)
     if vault is None :
-        return jsonify({"empty" : "true"}), 200
+        return jsonify(empty=True), 200
 
     return jsonify(iv = vault["iv"], ciphertext = vault["ciphertext"])
 
