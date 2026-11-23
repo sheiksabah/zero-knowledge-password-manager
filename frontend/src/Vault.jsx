@@ -1,15 +1,94 @@
 
-import { useState } from "react";
-import "./App.css";
+import { useState, useEffect } from "react";
+import { loadVault, saveVault } from "./api";
+import { encryptVault, decryptVault } from "./crypto";
 
+function isSafeUrl(url) {
+  return /^https?:\/\//i.test(url);
+}
 
-export default function Vault() {
+export default function Vault({ token, encryptionKey, onSessionExpired }) {
   const [entries, setEntries] = useState([]);
   const [search, setSearch] = useState("");
   const [visiblePasswords, setVisiblePasswords] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [error, setError] = useState("");
 
+    useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const ciphertext = await loadVault(token);
+        if (cancelled) {
+          return;
+        }
+        if (ciphertext === null) {
+          setEntries([]);
+          return;
+        }
+        const decryptedVault = await decryptVault(encryptionKey, ciphertext);
+        if (cancelled) {
+          return;
+        }
+
+        if (!Array.isArray(decryptedVault.entries)) {
+          throw new Error("Unexpected vault format");
+        }
+
+        setEntries(decryptedVault.entries);
+      } catch (err) {
+        if (cancelled) return;
+
+        if (err.status === 401) {
+          onSessionExpired();
+        } else {
+          setLoadFailed(true);
+          setError("Failed to load vault");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    load();
+    return () => {cancelled = true;};
+  }, [token, encryptionKey]);
+
+  
+  console.log("persist", { hasKey: !!encryptionKey, keyType: encryptionKey?.constructor?.name, hasToken: !!token });
+  async function persist(nextEntries) {
+    if (loadFailed || loading || saving) {
+      return false;
+    }
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const ciphertext = await encryptVault(encryptionKey, {entries: nextEntries});
+    
+      await saveVault(token, ciphertext);
+
+      setEntries(nextEntries);
+      return true;
+    } catch (err) {
+      console.error("save failed", err)
+      if (err.status === 401) {
+        onSessionExpired();
+      } else {
+        setError("Failed to save vault");
+      }
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+  
   const emptyForm = {
     website: "",
     username: "",
@@ -34,12 +113,15 @@ export default function Vault() {
   }
 
   function openAddForm() {
+    setError("");
     setEditingId(null);
     setForm(emptyForm);
     setShowForm(true);
+
   }
 
   function openEditForm(entry) {
+    setError("");
     setEditingId(entry.id);
     setForm({
       website: entry.website,
@@ -50,7 +132,7 @@ export default function Vault() {
     setShowForm(true);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const cleanForm = {
@@ -65,37 +147,61 @@ export default function Vault() {
       !cleanForm.username ||
       !cleanForm.password
     ) {
+      setError("Please fill in all required fields.");
       return;
     }
 
+    let nextEntries;
+
     if (editingId !== null) {
-      setEntries((current) =>
-        current.map((entry) =>
-          entry.id === editingId
-            ? { ...entry, ...cleanForm }
-            : entry
-        )
+      nextEntries = entries.map((entry) =>
+        entry.id === editingId
+          ? { ...entry, ...cleanForm }
+          : entry
       );
     } else {
-      setEntries((current) => [
-        ...current,
-        { id: Date.now(), ...cleanForm },
-      ]);
+    
+      nextEntries = [
+        ...entries,
+        {
+          id: crypto.randomUUID(),
+          ...cleanForm,
+        },
+      ];
     }
 
-    setShowForm(false);
-    setEditingId(null);
-    setForm(emptyForm);
+    const success = await persist(nextEntries);
+
+    if (success) {
+      setShowForm(false);
+      setEditingId(null);
+      setForm(emptyForm);
+    }
   }
 
-  function deleteEntry(id) {
-    if (!window.confirm("Delete this password entry?")) return;
+  async function deleteEntry(id) {
+    if (!window.confirm("Delete this password entry?")) {
+      return;
+    }
 
-    setEntries((current) =>
-      current.filter((entry) => entry.id !== id)
+    const nextEntries = entries.filter(
+      (entry) => entry.id !== id
     );
-    setVisiblePasswords((current) =>
-      current.filter((item) => item !== id)
+
+    const success = await persist(nextEntries);
+
+    if (success) {
+      setVisiblePasswords((current) =>
+        current.filter((item) => item !== id)
+      );
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="vault-page">
+        <p>Loading your vault...</p>
+      </main>
     );
   }
 
@@ -114,6 +220,7 @@ export default function Vault() {
           <span aria-hidden="true">●</span> Local demo
         </span>
       </header>
+      {error && <p role="alert">{error}</p>}
 
       <section className="vault-toolbar">
         <label className="vault-search">
@@ -127,7 +234,7 @@ export default function Vault() {
           />
         </label>
 
-        <button className="vault-primary" onClick={openAddForm}>
+        <button className="vault-primary" onClick={openAddForm} disabled={loadFailed || saving}>
           + Add Password
         </button>
       </section>
@@ -161,7 +268,7 @@ export default function Vault() {
               autoFocus
             />
           </label>
-
+          
           <label>
             Website URL
             <input
@@ -200,13 +307,13 @@ export default function Vault() {
           </label>
 
           <div className="vault-form-actions">
-            <button type="submit" className="vault-primary">
-              Save Entry
+            <button type="submit" className="vault-primary" disabled={saving}>
+                {saving ? "Saving..." : "Save Entry"}
             </button>
             <button
               type="button"
               className="vault-secondary"
-              onClick={() => setShowForm(false)}
+              onClick={() => {setShowForm(false); setError}}
             >
               Cancel
             </button>
@@ -215,13 +322,15 @@ export default function Vault() {
       )}
 
       <section className="vault-list">
-        {filteredEntries.length === 0 ? (
+        {loadFailed ? (
+          <div className="vault-empty">
+            <h2>Could not load your vault</h2>
+            <p>Your saved entries were not changed. Log out and try again.</p>
+          </div>
+        ) : filteredEntries.length === 0 ? (
           <div className="vault-empty">
             <h2>No passwords saved yet</h2>
-
-            <p>
-              Click "Add Password" to save your first credential.
-            </p>
+            <p>Click "Add Password" to save your first credential.</p>
           </div>
         ) : (
           filteredEntries.map((entry) => (
@@ -235,13 +344,11 @@ export default function Vault() {
                   <h2>{entry.website}</h2>
                   <p>{entry.username}</p>
                   {entry.url && (
-                    <a
-                      href={entry.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {entry.url}
-                    </a>
+                    isSafeUrl(entry.url) ? (
+                      <a href={entry.url} target="_blank" rel="noreferrer">{entry.url}</a>
+                    ) : (
+                      <span>{entry.url}</span>
+                    )
                   )}
                 </div>
               </div>
@@ -270,13 +377,13 @@ export default function Vault() {
               <div className="vault-card-actions">
                 <button
                   className="vault-secondary"
-                  onClick={() => openEditForm(entry)}
+                  onClick={() => openEditForm(entry)} disabled={saving}
                 >
                   Edit
                 </button>
                 <button
                   className="vault-danger"
-                  onClick={() => deleteEntry(entry.id)}
+                  onClick={() => deleteEntry(entry.id)} disabled={saving}
                 >
                   Delete
                 </button>
@@ -286,7 +393,7 @@ export default function Vault() {
         )}
       </section>
 
-      <footer className="vault-footer">
+      <footer className="vault-security">
         <span>SecureVault · Student Project</span>
         <span>Prototype — not for real credentials</span>
       </footer>

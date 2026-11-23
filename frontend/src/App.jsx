@@ -29,18 +29,21 @@ function App() {
     );
   }
 
+  function handleLogout() {
+    setSession(null);
+    setScreen("login");
+  }
+
   return (
     <div>
-      <button
-        className="vault-secondary"
-        onClick={() => {
-          setSession(null);
-          setScreen("login");
-        }}
-      >
+      <button className="vault-secondary" onClick={handleLogout}>
         Log out
       </button>
-      <Vault />
+      <Vault
+        token={session.token}
+        encryptionKey={session.encryptionKey}
+        onSessionExpired={handleLogout}
+      />
     </div>
   );
 }
