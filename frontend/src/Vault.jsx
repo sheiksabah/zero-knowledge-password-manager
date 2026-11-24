@@ -60,7 +60,7 @@ export default function Vault({ token, encryptionKey, onSessionExpired }) {
   }, [token, encryptionKey]);
 
   
-  console.log("persist", { hasKey: !!encryptionKey, keyType: encryptionKey?.constructor?.name, hasToken: !!token });
+
   async function persist(nextEntries) {
     if (loadFailed || loading || saving) {
       return false;
