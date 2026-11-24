@@ -6,7 +6,7 @@ auth values. It will never see a master password, an encryption key, or any plai
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from storage import create_user, get_user, create_session, get_session, save_vault, get_vault
+from storage import create_user, get_user, create_session, get_session, save_vault, get_vault, delete_session
 import json
 from validate_email import validate_email
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -159,10 +159,34 @@ def get_vault_route() :
 
     return jsonify(iv = vault["iv"], ciphertext = vault["ciphertext"])
 
+def get_bearer_token() :
+    auth_header = request.headers.get('Authorization')
+    if auth_header is None :
+        return None
+        
+    auth_lst = auth_header.split()
     
+    if len(auth_lst) != 2 :
+        return None
+    
+    if auth_lst[0] != 'Bearer' :
+        return None
+        
+    token = auth_lst[1]
+    return token
 
 
-    
-           
+@app.route('/api/logout', methods = ["POST"]) 
+def logout() :
+    token = get_bearer_token()
+
+    if token is None :
+        return jsonify({"error" : "No current user"}), 401
+
+    delete_session(token)
+
+    return jsonify({"success" : "Logged out"}), 200
+
+     
 if __name__ == "__main__":
     app.run(debug=True)

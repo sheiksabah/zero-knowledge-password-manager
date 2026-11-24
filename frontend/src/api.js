@@ -66,3 +66,10 @@ export async function loadVault(token) {
   return { iv: result.iv, ciphertext: result.ciphertext };
 }
 
+export async function logoutUser(token) {
+  return request("/api/logout", {
+    method: "POST",
+    token
+  })
+}
+
