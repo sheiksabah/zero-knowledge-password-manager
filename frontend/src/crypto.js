@@ -7,6 +7,14 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const PBKDF2_ITERATIONS = 600_000;
+const LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
+const UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const NUMBERS = "0123456789";
+const SYMBOLS = "!@#$%^&*()-_=+[]{};:,.?";
+
+const MIN_PASSWORD_LENGTH = 12;
+const MAX_PASSWORD_LENGTH = 64;
+
 
 export async function deriveKeys(password, salt) {
     const baseKey = await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2", false, ["deriveBits"]);
@@ -102,6 +110,82 @@ export function fromBase64(str) {
         arr[i] = binary.charCodeAt(i);
     }
     return arr;
+}
+
+function randomIndex(max) {
+   if (!Number.isInteger(max) || max <= 0 || max > 2 ** 32) {
+        throw new Error("Invalid maximum value");
+    }
+
+   const randomValues = new Uint32Array(1);
+   const limit = Math.floor(2 ** 32 / max) * max;
+
+   while(true) {
+        crypto.getRandomValues(randomValues);
+        const randomNumber = randomValues[0];
+
+        if (randomNumber < limit) {
+            return randomNumber % max;
+        }
+    }
+
+}
+
+export function generatePassword(length = 20, options = {}) {
+    const {
+        uppercase = true,
+        lowercase = true,
+        numbers = true,
+        symbols = true,
+    } = options;
+
+    const selectedSets = [];
+    if (uppercase) {
+        selectedSets.push(UPPERCASE);
+    }
+    if (lowercase) {
+        selectedSets.push(LOWERCASE);
+    }
+    if(numbers) {
+        selectedSets.push(NUMBERS);
+    }
+    if (symbols) {
+        selectedSets.push(SYMBOLS);
+    }
+
+    if (selectedSets.length == 0) {
+        throw new Error("Select at least one character type");
+    }
+    if (
+        !Number.isInteger(length) ||
+        length < MIN_PASSWORD_LENGTH ||
+        length > MAX_PASSWORD_LENGTH
+    ) {
+        throw new Error(
+            `Password length must be ${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH}`
+        );
+    }
+
+    const pool = selectedSets.join("");
+    const chars = [];
+
+    for (const set of selectedSets) {
+        chars.push(set[randomIndex(set.length)]);
+    }
+
+ 
+    while (chars.length < length) {
+        chars.push(pool[randomIndex(pool.length)]);
+    }
+
+  
+    for (let i = chars.length - 1; i > 0; i--) {
+        const j = randomIndex(i + 1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+
+    return chars.join("");
+
 }
 
 

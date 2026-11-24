@@ -483,3 +483,57 @@
 .auth-container button:disabled {
   opacity: 0.6;
 }
+
+.vault-form .password-field {
+  position: relative;
+}
+
+.vault-form .password-field input {
+  padding-right: 80px;
+  font-family: ui-monospace, Consolas, monospace; 
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: #f0f1f6;
+  color: #30364a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.password-generator {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 14px;
+  background: #f8f9fc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.generator-length {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vault-form .generator-length input[type="range"] {
+  width: auto;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  accent-color: #5145cd;
+}

@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { loadVault, saveVault } from "./api";
-import { encryptVault, decryptVault } from "./crypto";
+import { encryptVault, decryptVault, generatePassword} from "./crypto";
 
 function isSafeUrl(url) {
   return /^https?:\/\//i.test(url);
@@ -17,6 +17,8 @@ export default function Vault({ token, encryptionKey, onSessionExpired }) {
   const [saving, setSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
+  const [passwordLength, setPasswordLength] = useState(20);
+  const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
     let cancelled = false;
@@ -197,6 +199,22 @@ export default function Vault({ token, encryptionKey, onSessionExpired }) {
     }
   }
 
+  function handleGeneratePassword() {
+    try {
+       const password = generatePassword(passwordLength);
+
+      setForm((current) => ({
+        ...current,
+        password: password
+      }));
+      
+      setShowPassword(true);
+      setError("");
+    } catch (err) {
+      setError("Failed to generate password.");
+    }
+  }
+
   if (loading) {
     return (
       <main className="vault-page">
@@ -295,25 +313,60 @@ export default function Vault({ token, encryptionKey, onSessionExpired }) {
 
           <label>
             Password *
-            <input
-              type="password"
-              value={form.password}
-              onChange={(event) =>
-                setForm({ ...form, password: event.target.value })
-              }
-              required
-              autoComplete="new-password"
-            />
+            <div className="password-field">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={form.password}
+                onChange={(event) =>
+                  setForm({ ...form, password: event.target.value })
+                }
+                required
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
           </label>
 
+          <div className="password-generator">
+            <div className="generator-length">
+              <span>Length: {passwordLength}</span>
+              <input
+                type="range"
+                min="12"
+                max="64"
+                value={passwordLength}
+                onChange={(event) => setPasswordLength(Number(event.target.value))}
+                aria-label="Generated password length"
+              />
+            </div>
+            <button 
+              type="button" 
+              className="vault-secondary" 
+              onClick={handleGeneratePassword}
+              disabled={ saving }
+            >
+              Generate Password
+            </button>
+          </div>
           <div className="vault-form-actions">
             <button type="submit" className="vault-primary" disabled={saving}>
-                {saving ? "Saving..." : "Save Entry"}
+              {saving ? "Saving..." : "Save Entry"}
             </button>
             <button
               type="button"
               className="vault-secondary"
-              onClick={() => {setShowForm(false); setError}}
+              onClick={() => {
+              setShowForm(false);
+              setShowPassword(false);
+              setError("");
+            }}
             >
               Cancel
             </button>
