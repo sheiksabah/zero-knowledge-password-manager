@@ -21,7 +21,9 @@ export default function Login({ onSwitchToRegister, onLoginSuccess }) {
       const result = await loginUser(email.trim(), keys.auth_key);
 
       setPassword("");
+
       onLoginSuccess({
+        email: email.trim(),
         token: result.token,
         encryptionKey: keys.encrypt_key,
       });
@@ -33,43 +35,65 @@ export default function Login({ onSwitchToRegister, onLoginSuccess }) {
   }
 
   return (
-    <main className="auth-container">
-      <h1>Log in</h1>
+    <main className="auth-page">
+      <section className="auth-brand">
+        <div className="brand-mark">S</div>
+        <h1>Secure Cloud Vault</h1>
+        <p>Your secrets. Your control.</p>
+      </section>
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="login-email">Email</label>
-        <input
-          id="login-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
-          required
-        />
+      <section className="auth-container">
+        <div className="auth-heading">
+          <span className="auth-eyebrow">WELCOME BACK</span>
+          <h2>Sign in</h2>
+          <p>Access your private password vault.</p>
+        </div>
 
-        <label htmlFor="login-password">Master password</label>
-        <input
-          id="login-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="login-email">Email address</label>
+          <input
+            id="login-email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            required
+          />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Log in"}
-        </button>
-      </form>
+          <label htmlFor="login-password">Master password</label>
+          <input
+            id="login-password"
+            type="password"
+            placeholder="Enter your master password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
 
-      {error && <p role="alert">{error}</p>}
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
 
-      <p>
-        Need an account?{" "}
-        <button type="button" onClick={onSwitchToRegister}>
-          Register
-        </button>
-      </p>
+          <button type="submit" disabled={loading}>
+            {loading ? "Signing in..." : "Unlock your vault"}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          Don't have an account?{" "}
+          <button type="button" onClick={onSwitchToRegister}>
+            Create one
+          </button>
+        </p>
+      </section>
+
+      <footer className="auth-footer">
+        Your credentials belong to you.
+      </footer>
     </main>
   );
 }
