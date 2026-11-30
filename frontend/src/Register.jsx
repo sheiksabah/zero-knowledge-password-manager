@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { registerUser } from "./api";
 import { deriveKeys, genSalt, toBase64 } from "./crypto";
@@ -49,54 +48,72 @@ export default function Register({ onSwitchToLogin }) {
   }
 
   return (
-    <main className="auth-container">
-      <h1>Create your account</h1>
+    <main className="auth-page">
+      <section className="auth-brand">
+        <div className="brand-mark">S</div>
+        <h1>Secure Cloud Vault</h1>
+        <p>Your secrets. Your control.</p>
+      </section>
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="register-email">Email</label>
-        <input
-          id="register-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+      <section className="auth-container">
+        <div className="auth-heading">
+          <span className="auth-eyebrow">GET STARTED</span>
+          <h2>Create your account</h2>
+          <p>Set up your private password vault.</p>
+        </div>
 
-        <label htmlFor="register-password">Master password</label>
-        <input
-          id="register-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
-          required
-        />
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="register-email">Email address</label>
+          <input
+            id="register-email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
 
-        <label htmlFor="confirm-password">Confirm master password</label>
-        <input
-          id="confirm-password"
-          type="password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          autoComplete="new-password"
-          required
-        />
+          <label htmlFor="register-password">Master password</label>
+          <input
+            id="register-password"
+            type="password"
+            placeholder="Create a master password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Creating account..." : "Register"}
-        </button>
-      </form>
+          <label htmlFor="confirm-password">Confirm master password</label>
+          <input
+            id="confirm-password"
+            type="password"
+            placeholder="Enter your password again"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
 
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          {message && <p className="auth-success" role="status">{message}</p>}
 
-      <p>
-        Already registered?{" "}
-        <button type="button" onClick={onSwitchToLogin}>
-          Log in
-        </button>
-      </p>
+          <button type="submit" disabled={loading}>
+            {loading ? "Creating account..." : "Create account"}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          Already have an account?{" "}
+          <button type="button" onClick={onSwitchToLogin}>
+            Sign in
+          </button>
+        </p>
+      </section>
+
+      <footer className="auth-footer">
+        Your credentials belong to you.
+      </footer>
     </main>
   );
 }
-
