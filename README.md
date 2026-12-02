@@ -200,9 +200,11 @@ Verify the repository status: git status
 
 ## 8. AWS Configuration and Backend Setup
 
+Requires team's AWS credentials
+
 ### Step 1. Configure AWS Credentials
 
-Running the backend, install the AWS CLI and configure the AWS credentials.
+Before running the backend, install the AWS CLI and configure the AWS credentials.
 
 Terminal: aws configure --profile securecloudvault-team
 
@@ -250,11 +252,6 @@ Activate the virtual environment on macOS or Linux: source .venv/bin/activate
 
 Windows operating system PowerShell: .\.venv\Scripts\Activate.ps1
 
-
-Install the required Python packages: pip install flask flask-cors boto3
-
-Install the email validation dependency required by the Flask backend: pip install validate_email
-
 Install the recorded package versions: pip install -r backend/requirements.txt
 
 ```
@@ -289,7 +286,7 @@ The Flask development server should start at: http://127.0.0.1:5000
 
 Expected server output:
 * Serving Flask app 'app'
-* Debug mode: on
+* Debug mode: off
 * Running on http://127.0.0.1:5000
 
 
@@ -332,7 +329,7 @@ Run: npm run dev
 
 The Vite development server should provide a local address similar to: http://localhost:5173
 
-Open the address displayed in Terminal. The Secure Cloud Vault login page should appear. If it appears congrats!!!!
+Open the address displayed in Terminal. The Secure Cloud Vault login page should appear.
 
 ### Step 4. Verify Both Servers
 
@@ -432,10 +429,9 @@ Search runs in the browser, so search terms are not sent to Flask.
 
 ### 10.7 Manage Favorites
 
-1. Now we locate a saved credential.
-2. Select the star icon to mark the credential as a favorite.
-3. Open Favorites from the sidebar.
-4. Select star icon again to remove the credential from favorites.
+1. Select the star icon to mark the credential as a favorite.
+2. Open Favorites from the sidebar.
+3. Select star icon again to remove the credential from favorites.
 
 Favorite selections are included in the encrypted vault and persist in DynamoDB.
 
@@ -1084,7 +1080,7 @@ The previous session token no longer provides access to the vault after successf
 
 ### 14.13 Frontend Build and Lint Verification
 
-Verify use command: - cd ~/Desktop/CPSC-454-Project/frontend
+To verify use command: - cd ~/Desktop/CPSC-454-Project/frontend
 
 Check the frontend source code: npm run lint
 
@@ -1107,7 +1103,7 @@ Configure the AWS profile: aws configure --profile securecloudvault-team
 
 Set the environment variable: export AWS_PROFILE=securecloudvault-team
 
-Then make sure the configured AWS identity: aws sts get-caller-identity \
+Confirm the configured AWS identity: aws sts get-caller-identity \
   --profile securecloudvault-team
 
 
