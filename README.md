@@ -188,23 +188,15 @@ Installation resources:
 
 Open Terminal and navigate to the directory where the project will be stored.
 
-```bash
-```
 Clone the repository: git clone https://github.com/PhilipS148/CPSC-454-Project.git
-```bash
-```
+
 Navigate to the project directory: cd CPSC-454-Project
-```bash
-```
+
 Switch to the main branch: git switch main
-```bash
-```
+
 Retrieve the latest project updates: git pull --ff-only origin main
-```bash
-```
+
 Verify the repository status: git status
-```bash
-```
 
 ## 8. AWS Configuration and Backend Setup
 
@@ -214,8 +206,6 @@ Running the backend, install the AWS CLI and configure the AWS credentials.
 
 Terminal: aws configure --profile securecloudvault-team
 
-```bash
-```
 
 Enter the AWS Access Key ID and Secret Access Key
 
@@ -233,8 +223,7 @@ AWS Access Key ID [None]: <AWS_ACCESS_KEY_ID>
 AWS Secret Access Key [None]: <AWS_SECRET_ACCESS_KEY>
 Default region name [None]: us-east-1
 Default output format [None]: json
-```text
-```
+
 ### Step 2. Verify DynamoDB Access
 
 Run: aws dynamodb describe-table \
@@ -243,12 +232,9 @@ Run: aws dynamodb describe-table \
   --profile securecloudvault-team \
   --query Table.TableStatus \
   --output text
-```bash
-```
+
 
 If the connection is successful, the output should be: ACTIVE
-```text
-```
 
 Active confirms that the configured AWS credentials can describe the DynamoDB table and that the table is active.
 
@@ -279,8 +265,6 @@ Run the following commands in the same Terminal window:
 export AWS_PROFILE=securecloudvault-team
 export AWS_REGION=us-east-1
 export DYNAMODB_TABLE=SecureCloudVault
-```bash
-```
 
 These commands tell the Flask backend which AWS profile, region, and DynamoDB table to use.
 
@@ -288,8 +272,7 @@ Windows operating system PowerShell:
 $env:AWS_PROFILE="securecloudvault-team"
 $env:AWS_REGION="us-east-1"
 $env:DYNAMODB_TABLE="SecureCloudVault"
-```powershell
-```
+
 
 | Environment Variable | Value                   |
 | -------------------- | ----------------------- |
@@ -300,19 +283,15 @@ $env:DYNAMODB_TABLE="SecureCloudVault"
 
 ### Step 5. Start the Flask Backend
 Run: python backend/app.py
-```bash
-```
+
 
 The Flask development server should start at: http://127.0.0.1:5000
-```text
-```
 
 Expected server output:
 * Serving Flask app 'app'
 * Debug mode: on
 * Running on http://127.0.0.1:5000
-```text
-```
+
 
 Keep Terminal window open while using the application.
 
@@ -326,13 +305,9 @@ The expected response is:
 {
   "status": "healthy"
 }
-```json
-```
+
 
 The backend can also be verified using a separate Terminal window: curl http://127.0.0.1:5000/root
-
-```bash
-```
 
 The Flask server is running and accepting requests. Database connectivity is verified separately through AWS CLI and application operations.
 
@@ -343,8 +318,6 @@ The Flask server is running and accepting requests. Database connectivity is ver
 Keep the Flask backend running in the original Terminal window.
 
 Then open the frontend folder: cd ~/Desktop/CPSC-454-Project/frontend
-```bash
-```
 
 ### Step 2. Install Frontend Dependencies
 
@@ -667,15 +640,13 @@ The backend generates session tokens using Python's `secrets` module.
 Session tokens are hashed using SHA-256 before being used as DynamoDB record identifiers.
 
 Authenticated API requests include the session token in the Authorization header: Authorization: Bearer <SESSION_TOKEN>
-```text
-```
+
 Expired sessions are rejected and removed when accessed.
 
 Logout requests delete the corresponding server-side session record.
 
 Additional cryptographic documentation is available in: docs/cryptography.md
-```text
-```
+
 
 ## 12. Amazon DynamoDB Database
 
@@ -709,8 +680,7 @@ Example account record:
   "salt": "<BASE64_SALT>",
   "auth_hash": "<HASHED_AUTHENTICATION_VALUE>"
 }
-```json
-```
+
 
 ### 12.3 Encrypted Vault Attributes
 
@@ -728,8 +698,7 @@ Example user record containing encrypted vault data:
   "iv": "<BASE64_IV>",
   "ciphertext": "<ENCRYPTED_VAULT_DATA>"
 }
-```json
-```
+
 
 Plaintext website names, usernames, passwords, URLs, and favorite selections are contained within the encrypted vault rather than stored as separate plaintext database attributes.
 
@@ -747,8 +716,7 @@ Example session record:
   "user_email": "demo@example.com",
   "expires_at": 1796202000
 }
-```json
-```
+
 
 The raw session token is returned to the frontend and is not stored directly in DynamoDB.
 
@@ -792,8 +760,7 @@ aws dynamodb describe-time-to-live \
   --table-name SecureCloudVault \
   --region us-east-1 \
   --profile securecloudvault-team
-```bash
-```
+
 
 An enabled TTL configuration should report:
 {
@@ -802,17 +769,13 @@ An enabled TTL configuration should report:
     "AttributeName": "expires_at"
   }
 }
-```json
-```
+
 
 Automatic TTL deletion is asynchronous. The backend independently validates expiration to prevent expired sessions from remaining authorized while awaiting database cleanup.
 
 ## 13. REST API Documentation
 
 Base URL: http://127.0.0.1:5000
-
-```text
-```
 
 ### API Endpoints
 
@@ -834,8 +797,7 @@ Base URL: http://127.0.0.1:5000
 Response: {
   "status": "healthy"
 }
-```json
-```
+
 Status code: `200 OK`
 
 ### 13.2 Register an Account
@@ -849,14 +811,12 @@ Request body:
   "salt": "<BASE64_SALT>",
   "auth_key": "<DERIVED_AUTHENTICATION_KEY>"
 }
-```json
-```
+
 Successful response:
 {
   "success": "Registration completed successfully"
 }
-```json
-```
+
 
 Status code: `201 Created`
 
@@ -869,13 +829,11 @@ Request body: {
   "email": "demo@example.com"
 }
 
-```json
-```
+
 Successful response:{
   "salt": "<BASE64_SALT>"
 }
-```json
-```
+
 
 Status code: `200 OK`
 
@@ -888,13 +846,11 @@ Request body: {
   "email": "demo@example.com",
   "auth_key": "<DERIVED_AUTHENTICATION_KEY>"
 }
-```json
-```
+
 Successful response: {
   "token": "<SESSION_TOKEN>"
 }
-```json
-```
+
 Status code: `200 OK`
 
 ### 13.5 Retrieve an Encrypted Vault
@@ -904,19 +860,16 @@ Status code: `200 OK`
 ```
 
 Required header: - Authorization: Bearer <SESSION_TOKEN>
-```text
-```
+
 Successful response: {
   "iv": "<BASE64_IV>",
   "ciphertext": "<ENCRYPTED_VAULT_DATA>"
 }
-```json
-```
+
 An account without saved vault data receives: {
   "empty": true
 }
-```json
-```
+
 
 Status code: `200 OK`
 
@@ -935,14 +888,11 @@ Request body: {
   "ciphertext": "<ENCRYPTED_VAULT_DATA>"
 }
 
-```json
-```
 
 Successful response: {
   "success": "Vault saved successfully"
 }
-```json
-```
+
 
 Status code: `200 OK`
 
@@ -953,14 +903,10 @@ Status code: `200 OK`
 ```
 
 Required header: Authorization: Bearer <SESSION_TOKEN>
-```text
-```
 
 Successful response: {
   "success": "Logged out"
 }
-```json
-```
 
 Status code: `200 OK`
 
@@ -1004,37 +950,24 @@ aws dynamodb describe-table \
   --query Table.TableStatus \
   --output text
 
-```bash
-
-```
-
 Expected result: ACTIVE
-```text
-```
 
 ### 14.2 Backend Health Test
 
 Run: curl http://127.0.0.1:5000/root
 
-```bash
-```
 Expected result: {
   "status": "healthy"
 }
-```json
-```
+
 
 ### 14.3 Unauthorized Vault Access Test
 
 Run: curl -i http://127.0.0.1:5000/api/vault
 
-```bash
-```
 
 Expected result: HTTP/1.1 401 UNAUTHORIZED
 
-```text
-```
 
 The backend should reject vault access without a valid session token.
 
@@ -1106,8 +1039,7 @@ Expected result: The security statistics reflect the saved credentials and their
 4. Log out.
 5. Stop the Flask backend using `Ctrl + C`.
 6. Restart the backend: python backend/app.py
-```bash
-```
+
 
 7. Log in using the same account.
 8. Retrieve the saved credential.
@@ -1153,17 +1085,13 @@ The previous session token no longer provides access to the vault after successf
 ### 14.13 Frontend Build and Lint Verification
 
 Verify use command: - cd ~/Desktop/CPSC-454-Project/frontend
-```bash
-```
+
 Check the frontend source code: npm run lint
-```bash
-```
+
 Create a production frontend build: npm run build
-```bash
-```
+
 Preview the generated build: npm run preview
-```bash
-```
+
 
 The build command verifies that the frontend can be compiled successfully. The preview command serves the generated frontend build locally.
 
@@ -1174,24 +1102,19 @@ The Flask backend must remain running for API-dependent functionality.
 ### AWS Credentials Not Found
 
 Possible error: Unable to locate credentials
-```text
-```
+
 Configure the AWS profile: aws configure --profile securecloudvault-team
-```bash
-```
+
 Set the environment variable: export AWS_PROFILE=securecloudvault-team
-```bash
-```
+
 Then make sure the configured AWS identity: aws sts get-caller-identity \
   --profile securecloudvault-team
-```bash
-```
+
 
 ### AWS Access Denied
 
 Possible error: AccessDeniedException
-```text
-```
+
 
 Verify that the configured AWS identity has the required DynamoDB permissions.
 
@@ -1202,54 +1125,40 @@ Contact the authorized AWS project administrator if additional permissions are r
 ### DynamoDB Table Not Found
 
 Possible error: ResourceNotFoundException
-```text
-```
+
 Make sure the database configuration: export AWS_REGION=us-east-1
 export DYNAMODB_TABLE=SecureCloudVault
-```bash
-```
+
 The table status should be : aws dynamodb describe-table \
   --table-name SecureCloudVault \
   --region us-east-1 \
   --profile securecloudvault-team
-```bash
-```
+
 ### Python Module Not Found
 
 Possible error: ModuleNotFoundError
-```text
-```
+
 Activate the virtual environment: source .venv/bin/activate
-```bash
-```
+
 Install the required packages: pip install flask flask-cors boto3 validate_email
-```bash
-```
+
 Restart the Flask backend: python backend/app.py
-```bash
-```
 
 ### Frontend Cannot Reach the Server
 
 Possible error: Cannot reach the server
-```text
-```
+
 Check that the Flask backend is running: curl http://127.0.0.1:5000/root
-```bash
-```
+
 Confirm that `frontend/src/api.js` contains the correct backend address: const API_BASE_URL = "http://127.0.0.1:5000";
-```javascript
-```
+
 ### Frontend Dependencies Missing
 Project directory, open the frontend folder: cd frontend
-```bash
-```
+
 Install the dependencies: npm ci
-```bash
-```
+
 Start the frontend: npm run dev
-```bash
-```
+
 ## 16. Security Practices
 
 The application implements the following security practices:
@@ -1282,8 +1191,7 @@ The `.gitignore` file excludes common sensitive and generated files, including:
 *.key
 node_modules/
 __pycache__/
-```text
-```
+
 
 ## 17. Project Limitations
 
