@@ -1,5 +1,7 @@
 # Secure Cloud Vault
+By Sheikh Sabah Ali, Philip Sanchez
 
+With small contributions from: Anup Gurung, Adrian Zacapala
 ## 1. Project Overview
 
 Secure Cloud Vault is a password manager developed for CPSC 454. Users can create an account, save and organize credentials, generate passwords, and review password strength.
