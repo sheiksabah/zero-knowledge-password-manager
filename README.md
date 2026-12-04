@@ -190,7 +190,7 @@ Installation resources:
 
 Open Terminal and navigate to the directory where the project will be stored.
 
-Clone the repository: git clone https://github.com/PhilipS148/CPSC-454-Project.git
+Clone the repository: git clone [https://github.com/sheiksabah/zero-knowledge-password-manager.git]
 
 Navigate to the project directory: cd CPSC-454-Project
 
